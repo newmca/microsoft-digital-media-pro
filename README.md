@@ -36,7 +36,7 @@ Packages are attached to each [release](https://github.com/newmca/microsoft-digi
 
 | Format | Works on |
 |---|---|
-| `.rpm` | Fedora 44 |
+| `.rpm` | Fedora 44 (`.fc44`) and Fedora 45 (`.fc45`) |
 | `.deb` | Debian 13, Ubuntu 25.10, 26.04 (Ubuntu 24.04 has no PySide6 packages) |
 | `.AppImage` | x86-64 distributions with glibc 2.34+ (needs `pkexec` and `/usr/bin/python3` on the host) |
 | `.flatpak` | Any distribution with Flatpak (same host requirements as the AppImage) |

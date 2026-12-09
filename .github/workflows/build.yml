@@ -12,13 +12,20 @@ permissions:
 
 jobs:
   package:
-    name: ${{ matrix.target }}
+    name: ${{ matrix.artifact || matrix.target }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
           - target: rpm
+            rpm_image: docker.io/library/fedora:44
+            artifact: rpm-fc44
+            files: |
+              dist/*.rpm
+          - target: rpm
+            rpm_image: docker.io/library/fedora:45
+            artifact: rpm-fc45
             files: |
               dist/*.rpm
           - target: deb
@@ -30,6 +37,8 @@ jobs:
           - target: flatpak
             files: |
               dist/*.flatpak
+    env:
+      RPM_IMAGE: ${{ matrix.rpm_image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -51,7 +60,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dmpkeys-${{ matrix.target }}
+          name: dmpkeys-${{ matrix.artifact || matrix.target }}
           path: ${{ matrix.files }}
           if-no-files-found: error
 
