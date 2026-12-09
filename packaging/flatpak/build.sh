@@ -14,7 +14,7 @@ work="$ROOT/build/flatpak"
 if command -v flatpak-builder >/dev/null; then
     builder=(flatpak-builder)
 elif flatpak info --user org.flatpak.Builder >/dev/null 2>&1 || flatpak info org.flatpak.Builder >/dev/null 2>&1; then
-    builder=(flatpak run org.flatpak.Builder)
+    builder=(flatpak run --no-documents-portal org.flatpak.Builder)
 else
     die "flatpak-builder not found (install it, or: flatpak install --user flathub org.flatpak.Builder)"
 fi

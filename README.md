@@ -12,6 +12,7 @@ Web/Home, Messenger), the media keys and the F Lock functions.
 Pick a key, choose what it does, press **Apply**:
 
 - **Send another key**: e.g. the zoom slider as brightness or volume
+- **Synced brightness**: on KDE Plasma, set every display to the same percentage in 5-point steps with the zoom slider
 - **Launch an app**, **open a folder**, **open a URL** or **run a command**
 - **Disable** it
 

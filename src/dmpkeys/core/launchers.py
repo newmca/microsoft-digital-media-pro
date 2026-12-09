@@ -9,9 +9,11 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import sys
 from pathlib import Path
 
-from . import apps
+from .. import APP_ID
+from . import apps, host
 from .config import Action, Kind
 
 PREFIX = "net.local.dmpkeys-"
@@ -35,6 +37,16 @@ def argv_for(action: Action) -> list[str]:
         return ["xdg-open", action.target]
     if action.kind == Kind.COMMAND:
         return ["sh", "-c", action.target]
+    if action.kind == Kind.BRIGHTNESS:
+        mode = host.packaging()
+        if mode == host.Packaging.FLATPAK:
+            command = ["flatpak", "run", "--no-documents-portal", "--command=dmpkeys", APP_ID]
+        elif mode == host.Packaging.APPIMAGE:
+            command = [os.environ["APPIMAGE"]]
+        else:
+            program = Path(sys.argv[0])
+            command = [str(program.absolute()) if program.name == "dmpkeys" and program.is_file() else "dmpkeys"]
+        return [*command, "brightness", action.target]
     if action.kind == Kind.APP:
         app = apps.lookup(action.target)
         if app is None:

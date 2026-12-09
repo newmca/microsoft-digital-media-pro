@@ -28,6 +28,8 @@ PRESETS: tuple[SliderPreset, ...] = (
     SliderPreset("brightness", "Brightness", *_keys("brightnessup", "brightnessdown")),
     SliderPreset("volume", "Volume", *_keys("volumeup", "volumedown")),
     SliderPreset("tracks", "Next/previous track", *_keys("nextsong", "previoussong")),
+    SliderPreset("synced_brightness", "Synced brightness", Action(Kind.BRIGHTNESS, "up"),
+                 Action(Kind.BRIGHTNESS, "down")),
 )
 
 

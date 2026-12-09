@@ -113,6 +113,18 @@ def test_slider_presets_set_both_halves_and_show_which_is_active(session):
     assert not editor.presets.isVisible()
 
 
+def test_synced_brightness_preset_uses_desktop_shortcuts(session):
+    editor = make_editor(session, "slider_up")
+    editor.preset_buttons["synced_brightness"].click()
+    assert session.action("slider_up") == Action(Kind.BRIGHTNESS, "up")
+    assert session.action("slider_down") == Action(Kind.BRIGHTNESS, "down")
+    assert editor.preset_buttons["synced_brightness"].isChecked()
+    assert session.view("slider_up").binding is not None
+    assert session.view("slider_down").binding is not None
+    editor.preset_buttons["volume"].click()
+    assert editor.radios[Kind.KEY].isChecked()
+
+
 def test_problem_and_undo_are_shown(qapp, backend):
     from .conftest import make_session
     from .fakes import owner_setup

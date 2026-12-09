@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (QButtonGroup, QFileDialog, QGridLayout, QHBoxLayo
                                QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
 from ..core.config import Action, Kind
+from ..core.backend import DESKTOP_KDE
 from ..core.keys import GROUP_LABELS, Group, KeyDef
 from . import presets
 from .icons import AppIcons
@@ -154,6 +155,8 @@ class EditorPanel(QWidget):
         self.preset_group.setExclusive(True)
         self.preset_buttons: dict[str, QPushButton] = {}
         for i, preset in enumerate(presets.PRESETS):
+            if preset.up.kind == Kind.BRIGHTNESS and session.desktop != DESKTOP_KDE:
+                continue
             button = QPushButton(preset.label)
             button.setCheckable(True)
             button.setToolTip(f"Up: {_lower_first(describe(preset.up, session.key(presets.UP)))}. "
@@ -207,6 +210,8 @@ class EditorPanel(QWidget):
         self._add_page(Kind.FOLDER, self._folder_page())
         self._add_page(Kind.URL, self._url_page())
         self._add_page(Kind.COMMAND, self._command_page())
+        self._add_page(Kind.BRIGHTNESS, _label("Uses one brightness percentage for all displays in Plasma.",
+                                              muted=True))
         root.addWidget(self.pages, 1)
 
         self.error = _label()
@@ -409,7 +414,14 @@ class EditorPanel(QWidget):
         try:
             action = view.action
             self._shown = action
-            self.radios[action.kind].setChecked(True)
+            if action.kind == Kind.BRIGHTNESS:
+                self.kind_group.setExclusive(False)
+                checked = self.kind_group.checkedButton()
+                if checked is not None:
+                    checked.setChecked(False)
+                self.kind_group.setExclusive(True)
+            else:
+                self.radios[action.kind].setChecked(True)
             self.pages.setCurrentWidget(self.page_for[action.kind])
             self.folder.setText(action.target if action.kind == Kind.FOLDER else "")
             self.url.setText(action.target if action.kind == Kind.URL else "")

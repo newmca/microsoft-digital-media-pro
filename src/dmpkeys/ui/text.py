@@ -43,6 +43,8 @@ def describe(action: Action, key: KeyDef | None = None) -> str:
         return f"Opens {short_path(action.target)}"
     if kind == Kind.URL:
         return f"Opens {action.target}"
+    if kind == Kind.BRIGHTNESS:
+        return action.describe()
     return f"Runs {action.label or action.target}"
 
 

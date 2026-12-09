@@ -41,19 +41,27 @@ test_flatpak() {
     log "Flatpak (user install on this host)"
     flatpak install --user -y --noninteractive "$bundle" >/dev/null
     trap 'flatpak uninstall --user -y --noninteractive "$APP_ID" >/dev/null' RETURN
-    local fp=(flatpak run --command=dmpkeys "$APP_ID")
-    [ "$("${fp[@]}" --version)" = "dmpkeys $VERSION" ]
-    "${fp[@]}" status | grep -q '^Keyboard: '
-    flatpak run --command=python3 "$APP_ID" -I -c \
+    # These checks have no GUI session or documents to open.
+    local run=(flatpak run --no-documents-portal)
+    local fp=("${run[@]}" --command=dmpkeys "$APP_ID")
+    local version status
+    version="$("${fp[@]}" --version)"
+    [ "$version" = "dmpkeys $VERSION" ] || die "unexpected Flatpak version: $version"
+    status="$("${fp[@]}" status)"
+    [[ "$status" == 'Keyboard: '* ]] || die "unexpected Flatpak status: $status"
+    echo "  ok    Flatpak version and keyboard status"
+    "${run[@]}" --command=python3 "$APP_ID" -I -c \
         'import PySide6.QtCore, PySide6.QtGui, PySide6.QtWidgets, PySide6.QtSvg, PySide6.QtSvgWidgets, jeepney'
-    flatpak run --command=sh "$APP_ID" -c 'test -d /sys/bus/hid/devices && ls /run/host/usr/share/applications >/dev/null && ls /run/host/etc >/dev/null'
+    # A runner with no HID devices may have no /sys/bus/hid directory at all.
+    "${run[@]}" --command=sh "$APP_ID" -c 'test -d /sys/bus && test -r /run/host/usr/share && test -r /run/host/etc' \
+        || die "Flatpak cannot read sysfs or the host application and configuration directories"
     if [ -z "${CI:-}" ]; then   # CI runners have no session helper behind flatpak-spawn --host
-        flatpak run --command=flatpak-spawn "$APP_ID" --host true
+        "${run[@]}" --command=flatpak-spawn "$APP_ID" --host true
     else
         echo "  SKIP  flatpak-spawn --host (CI)"
     fi
-    if flatpak run --command=python3 "$APP_ID" -I -c 'import importlib.util as u, sys; sys.exit(0 if u.find_spec("dmpkeys.ui.app") else 1)'; then
-        flatpak run --env=QT_QPA_PLATFORM=offscreen --command=python3 "$APP_ID" -c 'import dmpkeys.ui.app'
+    if "${run[@]}" --command=python3 "$APP_ID" -I -c 'import importlib.util as u, sys; sys.exit(0 if u.find_spec("dmpkeys.ui.app") else 1)'; then
+        "${run[@]}" --env=QT_QPA_PLATFORM=offscreen --command=python3 "$APP_ID" -c 'import dmpkeys.ui.app'
         echo "  ok    GUI import under QT_QPA_PLATFORM=offscreen"
     else
         echo "  SKIP  GUI import: dmpkeys.ui.app is not in this package"

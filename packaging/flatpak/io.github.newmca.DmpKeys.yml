@@ -19,6 +19,7 @@ finish-args:
   - --device=dri
   # KDE global shortcuts (the app registers the key bindings there).
   - --talk-name=org.kde.kglobalaccel
+  - --talk-name=org.kde.ScreenBrightness
   # flatpak-spawn --host: pkexec (root helper), gsettings, kbuildsycoca6.
   - --talk-name=org.freedesktop.Flatpak
   # Launcher .desktop files the app writes for the keys.

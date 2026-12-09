@@ -68,6 +68,19 @@ def cmd_import(_args) -> int:
     return 0
 
 
+def cmd_brightness(args) -> int:
+    from jeepney.wrappers import DBusErrorResponse
+
+    from .core.brightness import adjust_locked
+
+    try:
+        adjust_locked(args.direction)
+    except (DBusErrorResponse, OSError, RuntimeError) as exc:
+        print(f"Can't change display brightness: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="dmpkeys", description=APP_NAME)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -79,6 +92,9 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_apply)
     sub.add_parser("reset", help="remove everything dmpkeys installed").set_defaults(func=cmd_reset)
     sub.add_parser("import", help="adopt an existing hand-made setup into the config").set_defaults(func=cmd_import)
+    p = sub.add_parser("brightness", help="adjust all Plasma displays to one brightness percentage")
+    p.add_argument("direction", choices=("up", "down"))
+    p.set_defaults(func=cmd_brightness)
     args = parser.parse_args(argv)
     if args.command is None:
         from .ui.app import run

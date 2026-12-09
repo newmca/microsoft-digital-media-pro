@@ -175,7 +175,7 @@ class Backend:
 
     def plan(self) -> plan_mod.Plan:
         return plan_mod.build(self.config, self.owner_of, can_bind=self.desktop is not None,
-                              current=self.current_remaps())
+                              current=self.current_remaps(), can_sync_brightness=self.desktop == DESKTOP_KDE)
 
     def system_change(self, plan: plan_mod.Plan, disable_legacy: bool = True) -> SystemChange:
         text = hwdb.render(plan.remaps, plan.remap_notes) if plan.remaps else None

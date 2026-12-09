@@ -24,9 +24,10 @@ class Kind(str, Enum):
     FOLDER = "folder"     # open a folder in the file manager
     URL = "url"           # open a URL in the browser
     COMMAND = "command"   # run a shell command
+    BRIGHTNESS = "brightness"  # adjust all displays to a shared percentage in Plasma
 
 
-ACTION_KINDS = (Kind.APP, Kind.FOLDER, Kind.URL, Kind.COMMAND)
+ACTION_KINDS = (Kind.APP, Kind.FOLDER, Kind.URL, Kind.COMMAND, Kind.BRIGHTNESS)
 
 
 @dataclass(frozen=True)
@@ -45,6 +46,8 @@ class Action:
             return f"{key.label} has no scancode, so it can't be remapped to another key."
         if self.kind == Kind.KEY and not keycodes.is_valid_target(self.target):
             return f"Unknown key: {self.target!r}"
+        if self.kind == Kind.BRIGHTNESS and self.target not in ("up", "down"):
+            return "Synced brightness needs an up or down direction."
         if self.kind in ACTION_KINDS and not self.target.strip():
             return "Nothing to launch: the action is empty."
         if self.kind == Kind.FOLDER and not os.path.isabs(os.path.expanduser(self.target)):
@@ -64,6 +67,8 @@ class Action:
             return f"Opens {self.target}"
         if self.kind == Kind.URL:
             return f"Opens {self.target}"
+        if self.kind == Kind.BRIGHTNESS:
+            return f"Turns brightness {self.target} on all displays"
         return f"Runs {self.label or self.target}"
 
     def to_json(self) -> dict:

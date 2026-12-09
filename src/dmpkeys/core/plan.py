@@ -49,7 +49,7 @@ class Plan:
 
 
 def build(config: Config, owner_of: OwnerLookup | None = None, *, can_bind: bool = True,
-          current: dict[int, str] | None = None) -> Plan:
+          current: dict[int, str] | None = None, can_sync_brightness: bool = False) -> Plan:
     """current: scancode remaps in effect now; a key keeps its spare carrier when it can."""
     owner_of = owner_of or (lambda _k: None)
     current = current or {}
@@ -62,6 +62,8 @@ def build(config: Config, owner_of: OwnerLookup | None = None, *, can_bind: bool
     for key in keys:
         action = config.action(key.id)
         error = action.validate(key)
+        if action.kind == Kind.BRIGHTNESS and not can_sync_brightness:
+            error = "Synced brightness needs KDE Plasma."
         if error:
             plan.errors[key.id] = error
             continue

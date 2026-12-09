@@ -1,4 +1,4 @@
-%{!?dmpkeys_version:%global dmpkeys_version 0.1.0}
+%{!?dmpkeys_version:%global dmpkeys_version 0.1.1}
 %global app_id io.github.newmca.DmpKeys
 
 Name:           dmpkeys
@@ -65,5 +65,8 @@ xmllint --noout %{buildroot}%{_datadir}/polkit-1/actions/%{app_id}.policy
 %{_datadir}/icons/hicolor/scalable/apps/%{app_id}.svg
 
 %changelog
+* Wed Dec 09 2026 newmca <noreply@users.noreply.github.com> - 0.1.1-1
+- Add a synced brightness preset for KDE Plasma
+
 * Wed Nov 25 2026 newmca <noreply@users.noreply.github.com> - 0.1.0-1
 - First release
