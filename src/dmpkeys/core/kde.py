@@ -20,6 +20,7 @@ from jeepney.io.blocking import open_dbus_connection
 SERVICE = "org.kde.kglobalaccel"
 ROOT = DBusAddress("/kglobalaccel", bus_name=SERVICE, interface="org.kde.KGlobalAccel")
 LAUNCH_ACTION = "_launch"
+BRIGHTNESS_COMPONENT = "dmpkeys_brightness"
 
 # KGlobalAccel::SetShortcutFlag
 SET_PRESENT = 2
@@ -84,17 +85,26 @@ class KdeShortcuts:
         return [list(s[0]) for s in seqs]
 
     # --- changes -----------------------------------------------------------------
-    def set_launch_keys(self, desktop_id: str, name: str, keep: list[list[int]], ours: list[int]) -> list[list[int]]:
+    def set_launch_keys(self, desktop_id: str, name: str, keep: list[list[int]], ours: list[int], *,
+                        action: str = LAUNCH_ACTION) -> list[list[int]]:
         """Set the launcher's keys to `keep` (other people's sequences) + our single keys."""
-        action_id = [desktop_id, LAUNCH_ACTION, name, name]
+        action_id = [desktop_id, action, "Digital Media Pro Keys" if action != LAUNCH_ACTION else name, name]
         self._call("doRegister", "as", action_id)
         seqs = [(s,) for s in keep] + [_seq(q) for q in ours]
         (result,) = self._call("setShortcutKeys", "asa(ai)u", action_id, seqs,
                                SET_PRESENT | NO_AUTOLOADING)
         return [list(s[0]) for s in result]
 
-    def unregister(self, desktop_id: str) -> None:
-        self._call("unRegister", "as", [desktop_id, LAUNCH_ACTION, "", ""])
+    def unregister(self, desktop_id: str, *, action: str = LAUNCH_ACTION) -> None:
+        self._call("unRegister", "as", [desktop_id, action, "", ""])
+
+    def set_brightness_keys(self, direction: str, keys: list[int]) -> list[int]:
+        if not keys:
+            self.unregister(BRIGHTNESS_COMPONENT, action=direction)
+            return []
+        result = self.set_launch_keys(BRIGHTNESS_COMPONENT, f"Synced brightness {direction}", [], keys,
+                                      action=direction)
+        return [seq[0] for seq in result if seq[0] in keys and seq[1:] == [0, 0, 0]]
 
     # --- high level --------------------------------------------------------------
     def apply(self, wanted: dict[str, tuple[str, list[int]]], previous: dict[str, list[int]],

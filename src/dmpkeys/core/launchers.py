@@ -29,6 +29,18 @@ def desktop_id_for(key_id: str) -> str:
     return f"{PREFIX}{key_id}.desktop"
 
 
+def dmpkeys_command() -> list[str]:
+    mode = host.packaging()
+    if mode == host.Packaging.FLATPAK:
+        return ["flatpak", "run", "--no-documents-portal", "--command=dmpkeys", APP_ID]
+    if mode == host.Packaging.APPIMAGE:
+        return [os.environ["APPIMAGE"]]
+    program = Path(sys.argv[0])
+    if program.name == "dmpkeys" and program.is_file():
+        return [str(program.absolute())]
+    return ["dmpkeys"]
+
+
 def argv_for(action: Action) -> list[str]:
     """The program and arguments an action runs (APP is handled by the desktop)."""
     if action.kind == Kind.FOLDER:
@@ -37,16 +49,6 @@ def argv_for(action: Action) -> list[str]:
         return ["xdg-open", action.target]
     if action.kind == Kind.COMMAND:
         return ["sh", "-c", action.target]
-    if action.kind == Kind.BRIGHTNESS:
-        mode = host.packaging()
-        if mode == host.Packaging.FLATPAK:
-            command = ["flatpak", "run", "--no-documents-portal", "--command=dmpkeys", APP_ID]
-        elif mode == host.Packaging.APPIMAGE:
-            command = [os.environ["APPIMAGE"]]
-        else:
-            program = Path(sys.argv[0])
-            command = [str(program.absolute()) if program.name == "dmpkeys" and program.is_file() else "dmpkeys"]
-        return [*command, "brightness", action.target]
     if action.kind == Kind.APP:
         app = apps.lookup(action.target)
         if app is None:

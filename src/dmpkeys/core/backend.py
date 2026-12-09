@@ -5,11 +5,12 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import apps, config as config_mod, device, hwdb, host, keycodes, launchers, plan as plan_mod, privileged
+from . import apps, brightness_shortcuts, config as config_mod, device, hwdb, host, keycodes, launchers
+from . import plan as plan_mod, privileged
 from . import state as state_mod
 from .config import Action, Config, Kind
 from .gnome import GnomeShortcuts
-from .kde import KdeShortcuts
+from .kde import BRIGHTNESS_COMPONENT, KdeShortcuts
 from .keys import KeyDef
 
 DESKTOP_KDE = "kde"
@@ -138,8 +139,14 @@ class Backend:
         return applied.action(key_id) if applied else Action()
 
     def pending_keys(self) -> list[str]:
-        """Key ids whose action differs from what was last applied."""
-        return [k.id for k in self.keys() if self.applied_action(k.id) != self.config.action(k.id)]
+        """Key ids with changes or a synced brightness binding that needs reapplying."""
+        pending = []
+        for key in self.keys():
+            desired = self.config.action(key.id)
+            if (self.applied_action(key.id) != desired
+                    or (desired.kind == Kind.BRIGHTNESS and desired.target not in self.state.kde_brightness)):
+                pending.append(key.id)
+        return pending
 
     def favorites_fix_pending(self) -> bool:
         """The favorites-fix setting differs from what is installed."""
@@ -157,6 +164,7 @@ class Backend:
         if self.desktop == DESKTOP_KDE and kk.qt is not None:
             for o in self.kde.owners(kk.qt):
                 ours = (o.component.startswith(launchers.PREFIX)
+                        or o.component == BRIGHTNESS_COMPONENT
                         or kk.qt in self.state.kde.get(o.component, []))
                 if not ours:
                     return o.describe()
@@ -213,13 +221,18 @@ class Backend:
             return report
         self.state.applied_config = self.config.to_json()
         state_mod.save(self.state, self._state_path)
-        report.ok = report.ok and not report.key_errors
+        report.ok = report.ok and not report.key_errors and not report.errors
         return report
 
     def _apply_kde(self, plan: plan_mod.Plan, report: ApplyReport) -> None:
         wanted: dict[str, tuple[str, list[int]]] = {}
+        brightness_keys: dict[str, list[int]] = {}
         created: set[str] = set()
         for b in plan.bindings:
+            assert b.carrier.qt is not None   # plan only binds bindable keys
+            if b.action.kind == Kind.BRIGHTNESS:
+                brightness_keys.setdefault(b.action.target, []).append(b.carrier.qt)
+                continue
             if b.action.kind == Kind.APP:
                 did = b.action.target
                 app = apps.lookup(did)
@@ -228,9 +241,12 @@ class Backend:
                 did = launchers.write_launcher(b.key.id, b.key.label, b.action)
                 created.add(did)
                 name = b.action.label or b.action.describe()
-            assert b.carrier.qt is not None   # plan only binds bindable keys
             prev_name, qts = wanted.get(did, (name, []))
             wanted[did] = (prev_name, qts + [b.carrier.qt])
+        previous_brightness = self.state.kde_brightness
+        for direction, keys in previous_brightness.items():
+            if brightness_keys.get(direction) != keys:
+                self.kde.set_brightness_keys(direction, [])
         if created and host.which("kbuildsycoca6"):
             host.run(["kbuildsycoca6", "--noincremental"], timeout=120)
         previous_created = set(self.state.kde_created)
@@ -242,7 +258,18 @@ class Backend:
             report.errors.append(f"KDE refused a shortcut for {did} (key already taken?).")
         self.state.kde = applied
         self.state.kde_created = sorted(created)
-        report.messages.append(f"KDE: {sum(len(v) for v in applied.values())} shortcuts active.")
+        if brightness_keys or previous_brightness:
+            self.state.kde_brightness = {}
+            for direction, keys in brightness_keys.items():
+                registered = self.kde.set_brightness_keys(direction, keys)
+                if registered:
+                    self.state.kde_brightness[direction] = registered
+                if set(registered) != set(keys):
+                    report.errors.append(f"KDE refused the synced brightness {direction} shortcut.")
+            state_mod.save(self.state, self._state_path)
+            brightness_shortcuts.configure_watcher(bool(self.state.kde_brightness))
+        count = sum(len(v) for v in (*applied.values(), *self.state.kde_brightness.values()))
+        report.messages.append(f"KDE: {count} shortcuts active.")
 
     def _apply_gnome(self, plan: plan_mod.Plan, report: ApplyReport) -> None:
         wanted = {}
@@ -266,6 +293,10 @@ class Backend:
         report.messages.append("Removed system key mapping and favorites fix.")
         if self.desktop == DESKTOP_KDE:
             self.kde.apply({}, self.state.kde, set(self.state.kde_created))
+            if self.state.kde_brightness:
+                for direction in self.state.kde_brightness:
+                    self.kde.set_brightness_keys(direction, [])
+                brightness_shortcuts.configure_watcher(False)
         elif self.desktop == DESKTOP_GNOME:
             self.gnome.apply({}, self.state.gnome)
         for did in self.state.kde_created:

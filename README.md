@@ -12,7 +12,7 @@ Web/Home, Messenger), the media keys and the F Lock functions.
 Pick a key, choose what it does, press **Apply**:
 
 - **Send another key**: e.g. the zoom slider as brightness or volume
-- **Synced brightness**: on KDE Plasma, set every display to the same percentage in 5-point steps with the zoom slider
+- **Synced brightness**: on KDE Plasma, set every display to the same percentage in 5-point steps. Hold the zoom slider to repeat.
 - **Launch an app**, **open a folder**, **open a URL** or **run a command**
 - **Disable** it
 
@@ -52,6 +52,8 @@ The root helper is then run through polkit's generic prompt.
 2. Click a key on the keyboard picture and choose what it should do.
 3. Press **Apply**. Changing key codes and installing the favorites fix asks
    for your admin password once; desktop shortcuts don't.
+
+If you're upgrading from 0.1.1 with Synced brightness already selected, press **Apply** once to enable hold-to-repeat.
 
 **Detect keys** shows which key you pressed, confirms keys whose codes are
 standard but not yet measured on this keyboard, and lets you add keys the app

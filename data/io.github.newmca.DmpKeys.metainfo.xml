@@ -72,6 +72,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.1.2" date="2026-12-09">
+      <description>
+        <p>Hold the zoom slider to keep stepping through synced brightness levels in KDE Plasma.</p>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-09">
       <description>
         <p>Add a zoom slider preset that sets all displays to the same brightness percentage in KDE Plasma.</p>

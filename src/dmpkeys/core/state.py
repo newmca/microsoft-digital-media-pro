@@ -13,15 +13,16 @@ class State:
     kde_created: list[str] = field(default_factory=list)      # launcher desktop ids we created
     gnome: list[str] = field(default_factory=list)            # our custom-keybinding paths
     applied_config: dict | None = None                        # config JSON at last successful apply
+    kde_brightness: dict[str, list[int]] = field(default_factory=dict)
 
     def to_json(self) -> dict:
         return {"kde": self.kde, "kde_created": self.kde_created, "gnome": self.gnome,
-                "applied_config": self.applied_config}
+                "applied_config": self.applied_config, "kde_brightness": self.kde_brightness}
 
     @classmethod
     def from_json(cls, d: dict) -> "State":
         return cls(d.get("kde", {}), d.get("kde_created", []), d.get("gnome", []),
-                   d.get("applied_config"))
+                   d.get("applied_config"), d.get("kde_brightness", {}))
 
 
 def state_path() -> Path:

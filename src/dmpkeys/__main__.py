@@ -81,6 +81,13 @@ def cmd_brightness(args) -> int:
     return 0
 
 
+def cmd_watch_brightness(_args) -> int:
+    from .core.brightness_shortcuts import watch
+
+    watch()
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="dmpkeys", description=APP_NAME)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -95,6 +102,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("brightness", help="adjust all Plasma displays to one brightness percentage")
     p.add_argument("direction", choices=("up", "down"))
     p.set_defaults(func=cmd_brightness)
+    sub.add_parser("watch-brightness", help="listen for Plasma brightness shortcuts").set_defaults(
+        func=cmd_watch_brightness)
     args = parser.parse_args(argv)
     if args.command is None:
         from .ui.app import run
